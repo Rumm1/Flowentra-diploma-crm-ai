@@ -6,7 +6,7 @@ Flowentra proposes a shared client directory, owned deals/tasks, employee appoin
 
 ## Current evidence and limitations
 
-The clean baseline is `1c5ca651592767674a8221130d19690fb43ac9ae`. PD-01–PD-06 are separate design/readiness changes for independent review. **These artifacts do not establish a working backend, frontend prototype, database deployment, or AI integration.** Passing an OpenAPI validator proves contract structure, not endpoint implementation.
+The original design baseline is `1c5ca651592767674a8221130d19690fb43ac9ae`. PD-01–PD-06 cover design and repository readiness. PD-10–PD-12 add an interactive static CRM prototype, responsive feedback, and a reproducible demo. The backend, database and AI provider remain proposed work.
 
 The proposed MVP serves one organization with fixed admin/manager/employee roles. Clients are records, not portal accounts. Multi-tenancy, payments, recurring bookings, external calendars, bulk exports, and autonomous AI actions are out of scope. Telegram, WhatsApp, and Instagram are proposed future extensions only.
 
@@ -15,7 +15,7 @@ The proposed MVP serves one organization with fixed admin/manager/employee roles
 | Person | Responsibility | Evidence boundary |
 | --- | --- | --- |
 | Aitzhan Iliyas (`Rumm1`) | Backend and AI integration; PD-01–PD-06 | Task changes require student verification and independent review |
-| Aibek Galymbekov | Frontend and UX; new PD-10 prototype | No current prototype URL; no completion claimed |
+| Aibek Galymbekov | Frontend and UX | PD-10–PD-12 prototype and browser demonstration, submitted for review |
 | Daniil Khvan | QA and testing | No runtime/acceptance results supplied; no completion claimed |
 | Gulnur Shuteyeva | Supervisor named in baseline README | No feedback or approval claimed |
 
@@ -36,7 +36,7 @@ PD-02 explains trade-offs. No performance measurement is claimed. Production ver
 
 ## Documentation and review navigation
 
-Task PRs are independent and unmerged. Links below use exact task commits, so they do not imply that the files are already on `main` or in this PD-06 checkout. After reviewed integration, maintainers can use relative links.
+The links below point to the task artifacts and their reviews. The frontend prototype and demonstration notes are linked separately.
 
 | Task | Artifact | Review |
 | --- | --- | --- |
@@ -73,13 +73,16 @@ CONTRIBUTING.md
 README.md
 ```
 
-Future Go/frontend source, migrations, deployment configuration, and runtime tests are not delivered by these tasks. Document-number gaps follow the assignment and do not imply other work is complete.
+The [prototype](prototype/) adds static HTML, CSS and JavaScript to this design package. Document-number gaps follow the assignment.
 
 ## Viewing the prototype and artifacts
 
-**No current application prototype is available.** The user confirmed that the previous prototype was removed during repository initialization. Aibek owns the new prototype in PD-10. Do not restore `initial-ai-draft` as a substitute. After PD-10 review, add its verified revision, prerequisites, run command, demonstration steps, and URL here.
+Download or clone the GitHub revision you want to demonstrate. Open `prototype/index.html` from the extracted folder in a modern browser with JavaScript enabled. The static demo works offline and resets its sample data on reload. The full steps and expected results are in the [setup and demo guide](prototype/README.md).
 
-For now, read the linked Markdown, open SVG/PNG exports in a browser/image viewer, and inspect OpenAPI in a compatible local viewer. These are design artifacts, not runtime screenshots or deployment evidence. No application startup command has been verified.
+- [Prototype design and desktop screenshots](docs/08_UX_Prototype.md)
+- [System context diagram](diagrams/01_System_Context.svg) and [component diagram](diagrams/03_Component_Diagram.svg)
+- [PD-09 use-case diagram](https://github.com/Rumm1/Flowentra-diploma-crm-ai/blob/a54e635b4b32f1f21d8ebaef4b59f3c174634962/diagrams/02_Use_Cases.svg)
+- [Taiga project board](https://tree.taiga.io/project/rumm1-flowentra-1/kanban) and [PD-12 delivery story](https://tree.taiga.io/project/rumm1-flowentra-1/us/12)
 
 To reproduce PD-04 validation in an isolated checkout:
 
