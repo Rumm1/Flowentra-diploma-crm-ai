@@ -79,3 +79,46 @@ dialog::backdrop { background: #101d39a8; }
 .dialog-header h2 { margin: 0; }
 .dialog-actions { justify-content: end; margin-top: 17px; }
 .error { color: #a02023; margin: 11px 0 0; }
+.field-error { color: #a02023; font-size: .86rem; font-weight: 500; margin: 0; }
+[aria-invalid="true"] { border-color: #b53338; }
+.cell-label { display: none; }
+.empty h2 { color: var(--ink); margin: 0 0 6px; }
+.empty p { margin-bottom: 10px; overflow-wrap: anywhere; }
+fieldset.stack { min-width: 0; border: 0; padding: 0; margin: 0; }
+.loading { margin-bottom: 0; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 174px minmax(0, 1fr); }
+  .sidebar { padding-inline: 12px; }
+  main { padding-inline: 22px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .assistant-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 740px) {
+  .shell { display: block; }
+  .sidebar { padding: 14px; }
+  .brand { padding: 0 3px; }
+  nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+  nav a { display: flex; align-items: center; min-height: 44px; padding: 6px 8px; font-size: .88rem; }
+  main { padding: 0 14px 28px; }
+  .topbar { min-height: 56px; padding: 10px 0; font-size: .8rem; }
+  .topbar span { white-space: normal; text-align: right; }
+  .page-heading { align-items: start; flex-direction: column; margin: 19px 0 16px; }
+  .hero, .panel { padding: 14px; }
+  .hero { margin-top: 16px; }
+  .metrics { gap: 8px; }
+  .metric { padding: 10px; }
+  .activity { grid-template-columns: minmax(0, 1fr); }
+  .toolbar > .field { width: 100%; }
+  .button, .icon-button { min-height: 44px; }
+  input, select { min-height: 44px; font-size: 1rem; }
+  table, tbody { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody { display: grid; gap: 9px; }
+  tbody tr { display: grid; gap: 5px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  tbody td { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 7px; padding: 2px 0; border: 0; }
+  .cell-label { display: block; color: var(--muted); font-weight: 650; }
+  td .button { margin-left: 0; }
+  .dialog-actions { flex-wrap: wrap; }
+}

@@ -40,7 +40,6 @@ const screen = document.querySelector('#screen');
 const notice = document.querySelector('#notice');
 const dialog = document.querySelector('#editor');
 const form = document.querySelector('#record-form');
-const formError = document.querySelector('#form-error');
 const currency = new Intl.NumberFormat('en', {style: 'currency', currency: 'USD'});
 const dateTime = new Intl.DateTimeFormat('en', {dateStyle: 'medium', timeStyle: 'short'});
 const date = new Intl.DateTimeFormat('en', {dateStyle: 'medium'});
@@ -50,6 +49,7 @@ let current = '';
 let editorState;
 let assistantKind = 'tasks';
 let proposal;
+let proposalTimer;
 
 function html(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -98,8 +98,8 @@ function sectionPage(page) {
   const label = page === 'calendar' ? 'Book appointment' : 'New ' + section.singular;
   const filter = page === 'clients'
     ? '<label class="field">Search clients<input id="search" type="search" value="' + html(filters.clients) + '" placeholder="Name, email or phone"></label>'
-    : '<label class="field">Filter by ' + (page === 'deals' ? 'stage' : 'status') + '<select id="record-filter">'
-      + options({'': 'All records', ...section.statuses}, filters[page]) + '</select></label>';
+    : '<div class="field"><label for="record-filter">Filter by ' + (page === 'deals' ? 'stage' : 'status')
+      + '</label><select id="record-filter">' + options({'': 'All records', ...section.statuses}, filters[page]) + '</select></div>';
   return heading(section.title, section.intro, '<button type="button" class="button" data-new>' + label + '</button>')
     + '<section class="panel" aria-label="' + section.title + ' records"><div class="toolbar">' + filter + '</div>'
     + '<div id="records"></div></section>';
@@ -120,17 +120,28 @@ function showRecords() {
   if (current === 'calendar') list.sort((first, second) => first.start.localeCompare(second.start));
   const target = document.querySelector('#records');
   if (!list.length) {
-    target.innerHTML = '<p class="empty" role="status">' + (filters[current] ? 'No matching records.' : 'There are no records yet.') + '</p>';
+    const filtered = filters[current].trim();
+    const actions = filtered
+      ? '<button class="button secondary" data-reset-filter>Clear filters</button>'
+      : '<button class="button secondary" data-new>Add ' + (current === 'calendar' ? 'an appointment' : 'a ' + section.singular) + '</button>';
+    const title = filtered ? 'No matching ' + (current === 'calendar' ? 'appointments' : current)
+      : 'There are no ' + (current === 'calendar' ? 'appointments' : current) + ' yet';
+    const guidance = filtered && current === 'clients'
+      ? 'No contacts match “' + html(filtered) + '”. Try another name, email or phone.'
+      : filtered ? 'Choose another filter or show all records.' : 'Add the first record to this demo.';
+    target.innerHTML = '<div class="empty"><div role="status"><h2>' + title + '</h2><p>' + guidance + '</p></div>' + actions + '</div>';
     return;
   }
   const columns = [...section.headings, 'Actions'];
-  const headings = columns.map(label => '<th scope="col">' + label + '</th>').join('');
+  const headings = columns.map(label => '<th role="columnheader" scope="col">' + label + '</th>').join('');
+  const cell = (label, body) => '<td role="cell"><span class="cell-label" aria-hidden="true">' + label
+    + '</span><div>' + body + '</div></td>';
   const rows = list.map(entry => {
     const cells = section.keys.map((key, index) => {
       const value = html(formatted(key, entry, section));
       const complete = ['done', 'won'].includes(entry.status) ? ' complete' : '';
       const body = key === 'status' ? '<span class="chip' + complete + '">' + value + '</span>' : value;
-      return '<td data-label="' + columns[index] + '">' + body + '</td>';
+      return cell(columns[index], body);
     }).join('');
     const name = html(entry.name || clientName(entry.client));
     let action = '<button class="button secondary" data-edit="' + entry.id + '" aria-label="Edit ' + name + '">Edit</button>';
@@ -142,9 +153,10 @@ function showRecords() {
         : '<button class="button secondary" data-edit="' + entry.id + '" aria-label="Reschedule ' + name + '">Reschedule</button>'
           + '<button class="button secondary" data-cancel-booking="' + entry.id + '" aria-label="Cancel ' + name + ' appointment">Cancel</button>';
     }
-    return '<tr>' + cells + '<td data-label="Actions">' + action + '</td></tr>';
+    return '<tr role="row">' + cells + cell('Actions', action) + '</tr>';
   }).join('');
-  target.innerHTML = '<table aria-label="' + section.title + '"><thead><tr>' + headings + '</tr></thead><tbody>' + rows + '</tbody></table>';
+  target.innerHTML = '<table role="table" aria-label="' + section.title + '"><thead role="rowgroup"><tr role="row">'
+    + headings + '</tr></thead><tbody role="rowgroup">' + rows + '</tbody></table>';
 }
 
 function options(choices, selected) {
@@ -203,19 +215,61 @@ function readEntry(page, source, original) {
 }
 
 function validation(page, entry, id) {
-  if (Object.hasOwn(entry, 'name') && !entry.name) return 'Enter a name or title.';
-  if (page === 'clients' && entry.phone && !/^\+[1-9]\d{7,14}$/.test(entry.phone)) {
-    return 'Enter a phone number with + followed by 8–15 digits, or leave it blank.';
+  if (Object.hasOwn(entry, 'name') && !entry.name) {
+    return {field: 'name', message: 'Enter a ' + (page === 'clients' ? 'client name' : sections[page].singular + ' title') + '.'};
   }
-  if (['deals', 'calendar'].includes(page) && !entry.client) return 'Choose a client.';
-  if (page !== 'calendar') return '';
+  if (page === 'clients' && entry.phone && !/^\+[1-9]\d{7,14}$/.test(entry.phone)) {
+    return {field: 'phone', message: 'Enter a phone number with + followed by 8–15 digits, or leave it blank.'};
+  }
+  if (['deals', 'calendar'].includes(page) && !entry.client) return {field: 'client', message: 'Choose a client.'};
+  if (page !== 'calendar') return null;
   const start = new Date(entry.start).valueOf();
   const end = new Date(entry.end).valueOf();
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'End time must be after the start time.';
-  if (end - start > 24 * 60 * 60 * 1000) return 'Appointments must be 24 hours or shorter.';
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return {field: 'end', message: 'End time must be after the start time.'};
+  }
+  if (end - start > 24 * 60 * 60 * 1000) return {field: 'end', message: 'Appointments must be 24 hours or shorter.'};
   const conflict = records.calendar.some(booking => booking.id !== id && booking.status === 'scheduled'
     && booking.owner === entry.owner && start < new Date(booking.end).valueOf() && end > new Date(booking.start).valueOf());
-  return conflict ? 'This employee already has a visit during that time. Choose another time or employee.' : '';
+  return conflict ? {field: 'start', message: 'This employee already has a visit during that time. Choose another time or employee.'} : null;
+}
+
+function formIssue(source, page, entry, id) {
+  const invalid = [...source.elements].find(control => control.willValidate && !control.validity.valid);
+  if (!invalid) return validation(page, entry, id);
+  const label = invalid.labels[0].textContent;
+  const message = invalid.validity.valueMissing ? 'Enter a ' + label.toLowerCase() + '.'
+    : invalid.type === 'email' ? 'Enter a valid email address.'
+      : invalid.name === 'amount' ? 'Enter an amount from 0 to 999,999,999,999.99 with up to two decimal places.'
+        : invalid.validationMessage;
+  if (invalid.name === 'client') return {field: 'client', message: 'Choose a client.'};
+  if (invalid.name === 'start' || invalid.name === 'end') {
+    return {field: invalid.name, message: 'Enter a valid ' + invalid.name + ' date and time.'};
+  }
+  return {field: invalid.name, message};
+}
+
+function clearFormIssue(source) {
+  const invalid = source.querySelector('[aria-invalid="true"]');
+  if (!invalid) return;
+  invalid.removeAttribute('aria-invalid');
+  invalid.removeAttribute('aria-describedby');
+  source.querySelector('.field-error').remove();
+}
+
+function showFormIssue(source, issue) {
+  clearFormIssue(source);
+  if (!issue) return;
+  const control = source.elements.namedItem(issue.field);
+  const message = document.createElement('p');
+  message.id = control.id + '-error';
+  message.className = 'field-error';
+  message.setAttribute('role', 'alert');
+  message.textContent = issue.message;
+  control.after(message);
+  control.setAttribute('aria-invalid', 'true');
+  control.setAttribute('aria-describedby', message.id);
+  control.focus();
 }
 
 function announce(message) {
@@ -232,7 +286,6 @@ function openEditor(page, entry, cancelBooking = false) {
       + '? The cancelled record will remain in the demo schedule.</p>'
     : '<div class="stack">' + fields(page, entry) + '</div>';
   form.querySelector('[type=submit]').textContent = cancelBooking ? 'Cancel demo appointment' : 'Save demo record';
-  formError.hidden = true;
   dialog.showModal();
   form.querySelector(cancelBooking ? 'footer [data-close]' : 'input, select')?.focus();
 }
@@ -244,12 +297,8 @@ function saveEditor(event) {
     entry.status = 'cancelled';
   } else {
     const values = readEntry(page, form, entry);
-    const error = validation(page, values, entry?.id);
-    if (error) {
-      formError.textContent = error;
-      formError.hidden = false;
-      return;
-    }
+    const issue = formIssue(form, page, values, entry?.id);
+    if (issue) return showFormIssue(form, issue);
     if (entry) Object.assign(entry, values);
     else records[page].push({id: nextId++, ...values});
   }
@@ -260,10 +309,11 @@ function saveEditor(event) {
 
 function assistantPage() {
   return heading('AI proposal demo', 'Try the confirmation flow with a simulated assistant that uses only these form inputs.')
-    + '<div class="assistant-grid"><section class="panel"><h2>Prepare a proposal</h2><form id="assistant-form" class="stack">'
+    + '<div class="assistant-grid"><section class="panel"><h2>Prepare a proposal</h2><form id="assistant-form" class="stack" novalidate><fieldset class="stack" aria-label="Proposal details">'
     + select('Action', 'kind', {tasks: 'Create a task', calendar: 'Create an appointment'}, assistantKind)
     + '<div id="assistant-fields" class="stack">' + fields(assistantKind, {}, true) + '</div>'
-    + '<div><button class="button" type="submit">Prepare demo proposal</button></div>'
+    + '<div><button class="button" type="submit">Prepare demo proposal</button></div></fieldset>'
+    + '<p class="loading muted" role="status" hidden>Preparing demo proposal…</p>'
     + '<p id="assistant-error" class="error" role="alert" hidden></p></form></section>'
     + '<section class="panel" id="proposal" aria-label="Proposal preview"></section></div>';
 }
@@ -291,22 +341,43 @@ function assistantError(message) {
 
 function prepareProposal(event) {
   event.preventDefault();
-  const entry = readEntry(assistantKind, event.currentTarget);
-  const error = validation(assistantKind, entry);
-  assistantError(error);
-  if (error) return;
-  proposal = {page: assistantKind, entry};
+  const source = event.currentTarget;
+  if (proposalTimer !== undefined) return;
+  const page = assistantKind;
+  const entry = readEntry(page, source);
+  const issue = formIssue(source, page, entry);
+  assistantError('');
+  showFormIssue(source, issue);
+  if (issue) return;
+  const button = source.querySelector('[type="submit"]');
+  const fieldsGroup = source.querySelector('fieldset');
+  const loading = source.querySelector('.loading');
+  fieldsGroup.disabled = true;
+  button.disabled = true;
+  button.textContent = 'Preparing…';
+  loading.hidden = false;
+  proposal = undefined;
   showProposal();
+  proposalTimer = setTimeout(() => {
+    proposalTimer = undefined;
+    fieldsGroup.disabled = false;
+    button.disabled = false;
+    button.textContent = 'Prepare demo proposal';
+    loading.hidden = true;
+    proposal = {page, entry};
+    showProposal();
+    document.querySelector('[data-confirm-proposal]').focus();
+  }, 650);
 }
 
 function confirmProposal() {
   if (!proposal) return;
   const {page, entry} = proposal;
-  const error = validation(page, entry);
-  if (error) {
+  const issue = validation(page, entry);
+  if (issue) {
     proposal = undefined;
     showProposal();
-    assistantError(error);
+    assistantError(issue.message);
     return;
   }
   records[page].push({id: nextId++, ...entry});
@@ -320,6 +391,10 @@ function render() {
   const hash = location.hash.slice(1);
   const page = hash === 'assistant' || Object.hasOwn(sections, hash) ? hash : 'overview';
   if (page === current) return;
+  if (proposalTimer !== undefined) {
+    clearTimeout(proposalTimer);
+    proposalTimer = undefined;
+  }
   current = page;
   announce('');
   document.querySelectorAll('[data-page]').forEach(link => {
@@ -340,6 +415,12 @@ function render() {
 }
 
 form.addEventListener('submit', saveEditor);
+dialog.addEventListener('close', () => {
+  if (!dialog.open) document.querySelector('#fields').replaceChildren();
+});
+form.addEventListener('input', event => {
+  if (event.target.matches('[aria-invalid="true"]')) clearFormIssue(form);
+});
 form.addEventListener('click', event => {
   if (event.target.closest('[data-close]')) dialog.close();
 });
@@ -348,6 +429,7 @@ screen.addEventListener('input', event => {
     filters.clients = event.target.value;
     showRecords();
   }
+  if (event.target.matches('[aria-invalid="true"]')) clearFormIssue(event.target.form);
 });
 screen.addEventListener('change', event => {
   if (event.target.id === 'record-filter') {
@@ -366,6 +448,14 @@ screen.addEventListener('click', event => {
   if (!button) return;
   const {edit, complete, cancelBooking} = button.dataset;
   if (button.hasAttribute('data-new')) openEditor(current);
+  else if (button.hasAttribute('data-reset-filter')) {
+    filters[current] = '';
+    const filter = screen.querySelector('#search, #record-filter');
+    filter.value = '';
+    showRecords();
+    filter.focus();
+    announce('Showing all ' + (current === 'calendar' ? 'appointments' : current) + '.');
+  }
   else if (edit) openEditor(current, records[current].find(entry => entry.id === Number(edit)));
   else if (cancelBooking) openEditor(current, records[current].find(entry => entry.id === Number(cancelBooking)), true);
   else if (complete) {
