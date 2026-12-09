@@ -1,6 +1,6 @@
 # Flowentra CRM prototype
 
-The PD-10 prototype demonstrates a manager's day in a small service business using sample CRM records. Start by opening [prototype/index.html](../prototype/index.html) in a browser with JavaScript enabled. Select a section from the workspace navigation. The same tab keeps your changes while you switch sections. Reloading restores the sample data.
+The PD-10 prototype demonstrates a manager's day in a small service business using sample CRM records. The [setup and demo guide](../prototype/README.md) includes clean checkout instructions, timed demo steps and expected results. Start by opening [prototype/index.html](../prototype/index.html) in a browser with JavaScript enabled. The same tab keeps your changes while you switch sections. Reloading restores the sample data.
 
 | Journey | What to demonstrate |
 | --- | --- |
