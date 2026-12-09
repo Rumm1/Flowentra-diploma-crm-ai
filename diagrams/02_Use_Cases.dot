@@ -1,0 +1,74 @@
+// PD-09: keep use-case IDs, labels, actors, and semantic edges aligned with .puml.
+// SVG and PNG are generated from this DOT source; see docs/07_Architecture.md.
+digraph FlowentraUseCases {
+  graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.28", ranksep="0.9",
+    fontname="Arial", fontsize=22, labelloc=t,
+    label="Flowentra | Use cases\nPD-09 - proposed single-organization MVP"];
+  node [fontname="Arial", fontsize=13, color="#475569", penwidth=1.3,
+    style=filled, fillcolor="white", margin="0.16,0.10"];
+  edge [color="#64748b", penwidth=1.1, arrowhead=none];
+
+  employee [shape=box, label="Staff / employee\n(employee)", fillcolor="#eff6ff"];
+  manager [shape=box, label="Client manager\n(manager)", fillcolor="#eff6ff"];
+  admin [shape=box, label="Administrator\n(admin)", fillcolor="#eff6ff"];
+  internal [shape=box, label="Internal user\n<<abstract actor>>", fillcolor="#dbeafe", ordering=out];
+  operator [shape=box, label="Deployment operator\n(outside CRM roles)", fillcolor="#f1f5f9"];
+  provider [shape=box, label="External AI provider\n(supporting actor)", fillcolor="#f5f3ff"];
+
+  subgraph cluster_system {
+    label="Flowentra system boundary"; fontsize=18; color="#334155"; penwidth=1.5;
+    node [shape=ellipse];
+    subgraph cluster_manual {
+      label="Shared manual workflows"; fontsize=14; color="#cbd5e1"; style=rounded;
+      UC01 [label="UC-01\nSign in"];
+      UC02 [label="UC-02\nView own profile, sign out,\nchange own password"];
+      UC03 [label="UC-03\nFind, create and edit\nshared client contacts"];
+      UC05 [label="UC-05\nCreate, view and update\ndeals and stages"];
+      UC06 [label="UC-06\nCreate, view and update\ntasks and status"];
+      UC07 [label="UC-07\nView, book, reschedule\nand cancel appointments"];
+    }
+    subgraph cluster_management {
+      label="Restricted management workflows"; fontsize=14; color="#cbd5e1"; style=rounded;
+      UC04 [label="UC-04\nArchive or restore clients", fillcolor="#f0fdf4"];
+      UC08 [label="UC-08\nAssign or reassign work\nacross the organization", fillcolor="#f0fdf4"];
+      UC09 [label="UC-09\nView bounded reports", fillcolor="#f0fdf4"];
+      UC10 [label="UC-10\nManage internal accounts\nand fixed role assignments", fillcolor="#f0fdf4"];
+    }
+    subgraph cluster_ai {
+      label="Optional AI assistance - API not yet specified"; fontsize=14; color="#c4b5fd"; style=rounded;
+      UC11 [label="UC-11\nRequest authorized AI\nlookup or summary", fillcolor="#f5f3ff"];
+      UC12 [label="UC-12\nPrepare an AI task\nor appointment proposal", fillcolor="#f5f3ff"];
+      UC13 [label="UC-13\nReview and confirm\nor cancel own AI proposal", fillcolor="#f5f3ff"];
+    }
+    UC14 [label="UC-14\nBootstrap first administrator\n(operator CLI; design only)", fillcolor="#f1f5f9"];
+  }
+
+  // Hollow triangle: specialized actor inherits common participation, not record scope.
+  employee -> internal [arrowhead=empty];
+  manager -> internal [arrowhead=empty];
+  admin -> internal [arrowhead=empty];
+  // Undirected actor/use-case associations; these are not execution-order arrows.
+  internal -> UC01;
+  internal -> UC02;
+  internal -> UC03;
+  internal -> UC05;
+  internal -> UC06;
+  internal -> UC07;
+  internal -> UC11;
+  internal -> UC12;
+  internal -> UC13;
+  manager -> UC04;
+  manager -> UC08;
+  manager -> UC09;
+  admin -> UC04;
+  admin -> UC08;
+  admin -> UC09;
+  admin -> UC10;
+  operator -> UC14;
+  provider -> UC11;
+  provider -> UC12;
+
+  legend [shape=note, fontsize=12, fillcolor="#fffbeb", color="#d97706",
+    label="Scope and notation\lBoxes outside the boundary are actors; ellipses are use cases.\lAll protected actions require a current authorized session.\lEmployee: shared contacts; own deals, tasks and appointments only.\lManager/admin: organization-wide work; only admin manages accounts.\lAI reports: manager/admin only. AI proposals perform no write.\lConfirmation rechecks rights/state; cancellation performs no write.\lThe provider cannot confirm proposals or mutate CRM directly.\lClients are records, not actors. No public signup or booking.\lLines = participation; hollow triangles = actor generalization.\lFR mappings, constraints and planned checks: Architecture section 12.\l"];
+  operator -> legend [style=invis];
+}
