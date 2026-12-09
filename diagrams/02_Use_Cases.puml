@@ -1,0 +1,81 @@
+@startuml FlowentraUseCases
+' PD-09: semantically equivalent to 02_Use_Cases.dot; layout may differ.
+' Published SVG/PNG exports are generated from DOT. Keep IDs/labels/edges aligned.
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam ArrowColor #64748b
+skinparam usecaseBorderColor #475569
+skinparam usecaseBackgroundColor white
+skinparam actorBorderColor #475569
+title Flowentra | Use cases\nPD-09 - proposed single-organization MVP
+
+actor "Staff / employee\n(employee)" as employee
+actor "Client manager\n(manager)" as manager
+actor "Administrator\n(admin)" as admin
+actor "Internal user" as internal <<abstract actor>>
+actor "Deployment operator\n(outside CRM roles)" as operator
+actor "External AI provider\n(supporting actor)" as provider
+
+rectangle "Flowentra system boundary" {
+  package "Shared manual workflows" {
+    usecase "UC-01\nSign in" as UC01
+    usecase "UC-02\nView own profile, sign out,\nchange own password" as UC02
+    usecase "UC-03\nFind, create and edit\nshared client contacts" as UC03
+    usecase "UC-05\nCreate, view and update\ndeals and stages" as UC05
+    usecase "UC-06\nCreate, view and update\ntasks and status" as UC06
+    usecase "UC-07\nView, book, reschedule\nand cancel appointments" as UC07
+  }
+  package "Restricted management workflows" {
+    usecase "UC-04\nArchive or restore clients" as UC04 #f0fdf4
+    usecase "UC-08\nAssign or reassign work\nacross the organization" as UC08 #f0fdf4
+    usecase "UC-09\nView bounded reports" as UC09 #f0fdf4
+    usecase "UC-10\nManage internal accounts\nand fixed role assignments" as UC10 #f0fdf4
+  }
+  package "Optional AI assistance - API not yet specified" {
+    usecase "UC-11\nRequest authorized AI\nlookup or summary" as UC11 #f5f3ff
+    usecase "UC-12\nPrepare an AI task\nor appointment proposal" as UC12 #f5f3ff
+    usecase "UC-13\nReview and confirm\nor cancel own AI proposal" as UC13 #f5f3ff
+  }
+  usecase "UC-14\nBootstrap first administrator\n(operator CLI; design only)" as UC14 #f1f5f9
+}
+
+' Specialized actors inherit common participation; record scopes still differ.
+employee --|> internal
+manager --|> internal
+admin --|> internal
+internal -- UC01
+internal -- UC02
+internal -- UC03
+internal -- UC05
+internal -- UC06
+internal -- UC07
+internal -- UC11
+internal -- UC12
+internal -- UC13
+manager -- UC04
+manager -- UC08
+manager -- UC09
+admin -- UC04
+admin -- UC08
+admin -- UC09
+admin -- UC10
+operator -- UC14
+provider -- UC11
+provider -- UC12
+
+legend bottom left
+  All protected actions require a current authorized session.
+  Employee: shared contacts; own deals, tasks and appointments only.
+  Manager/admin: organization-wide work; only admin manages accounts.
+  AI reports: manager/admin only. AI proposals perform no write.
+  Confirmation rechecks rights/state; cancellation performs no write.
+  The provider cannot confirm proposals or mutate CRM directly.
+  Clients are records, not actors. No public signup or booking.
+  Lines = participation; hollow triangles = actor generalization.
+  FR mappings, constraints and planned checks: Architecture section 12.
+endlegend
+@enduml
